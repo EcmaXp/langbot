@@ -5,18 +5,18 @@ metadata:
   namespace: langbot
   labels:
     app: langbot
-    model: gemini-3-8-flash
+    model: gemini-helium
 spec:
   replicas: 1
   selector:
     matchLabels:
       app: langbot
-      model: gemini-3-8-flash
+      model: gemini-helium
   template:
     metadata:
       labels:
         app: langbot
-        model: gemini-3-8-flash
+        model: gemini-helium
     spec:
       serviceAccountName: langbot
       terminationGracePeriodSeconds: 5
@@ -42,7 +42,7 @@ spec:
               memory: 512M
           env:
             - name: LANGBOT_CHAT_MODEL
-              value: "google:gemini-3.8-flash"
+              value: "google:gemini-helium"
           envFrom:
             - configMapRef:
                 name: langbot-policy

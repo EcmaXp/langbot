@@ -63,7 +63,7 @@ All configuration uses `LANGBOT_` prefix with `__` for nested settings.
 **Required:**
 
 - `LANGBOT_DISCORD_TOKEN`: Discord bot token
-- `LANGBOT_CHAT_MODEL`: Pydantic AI provider:model identifier (e.g., `openai:gpt-5.5`, `anthropic:claude-opus-4-7`, `google-gla:gemini-3.1-pro-preview`)
+- `LANGBOT_CHAT_MODEL`: Pydantic AI provider:model identifier (e.g., `openai-responses:gpt-6.3-astra`, `anthropic:claude-opus-5-6`, `google:gemini-helium`)
 - API keys based on chosen provider (ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY)
 
 **Policy Defaults:**
@@ -130,4 +130,4 @@ Follow [Conventional Commits](https://www.conventionalcommits.org/):
 - **Bot crashes**: Unhandled exceptions → Wrap handlers in try/except
 - **Memory leaks**: Large attachments not cleaned → Clean up after processing
 - **Rate limit errors**: Too many requests → Use built-in rate limiters
-- **Model not found**: Check model name format → Pydantic AI uses `provider:model` (e.g., `openai:gpt-5.5`, `anthropic:claude-opus-4-7`, `google-gla:gemini-3.1-pro-preview`)
+- **Model not found**: Check model name format → Pydantic AI uses `provider:model` (e.g., `openai-responses:gpt-6.3-astra`, `anthropic:claude-opus-5-6`, `google:gemini-helium`)
