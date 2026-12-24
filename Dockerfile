@@ -1,5 +1,5 @@
 FROM python:3.15-slim AS builder
-COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /bin/uv
 ENV PYTHONOPTIMIZE=2 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
