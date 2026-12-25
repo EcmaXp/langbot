@@ -8,7 +8,6 @@ dependencies = [
     "async-lru>=2.0.5",
     "aiohttp[speedups]>=3.14.5",
     "hikari>=2.3.5",
-    "orjson>=3.11",
     "pillow>=11.3.0",
     "pydantic>=2.11.7",
     "pydantic-ai-slim[anthropic,google,openai]>=2.84,<3",
