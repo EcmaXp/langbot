@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import hashlib
 import logging
 import tempfile
 from collections import defaultdict
@@ -72,7 +73,11 @@ def _get_agent(model: str) -> Agent[None, str]:
     )
 
 
-def _build_model_settings(model: str, max_tokens: int) -> ModelSettings:
+def _hash_user_id(user_id: int) -> str:
+    return hashlib.sha256(f"discord:{user_id}".encode()).hexdigest()
+
+
+def _build_model_settings(model: str, max_tokens: int, user_id: int) -> ModelSettings:
     if model.startswith("anthropic:"):
         return AnthropicModelSettings(
             max_tokens=max_tokens,
@@ -84,7 +89,10 @@ def _build_model_settings(model: str, max_tokens: int) -> ModelSettings:
             anthropic_cache_instructions=True,
             anthropic_cache_messages=True,
         )
-    return ModelSettings(max_tokens=max_tokens, thinking="high")
+    settings = ModelSettings(max_tokens=max_tokens, thinking="high")
+    if model.startswith("openai"):
+        settings["extra_body"] = {"safety_identifier": _hash_user_id(user_id)}
+    return settings
 
 
 UserPrompt = str | list[str | ImageUrl | BinaryContent]
@@ -174,6 +182,7 @@ class Chat:
         text: str | None = None,
         *,
         max_tokens: int,
+        user_id: int,
     ):
         if text is not None:
             self.history.append({"role": "user", "content": text})
@@ -190,7 +199,7 @@ class Chat:
             user_prompt=prompt,
             message_history=message_history,
             instructions=instructions,
-            model_settings=_build_model_settings(self.model, max_tokens),
+            model_settings=_build_model_settings(self.model, max_tokens, user_id),
         )
 
         output = result.output
@@ -312,7 +321,9 @@ class ChatGPT:
 
             async with channel.trigger_typing():
                 await self.preprocessing_chat(message, chat)
-                answer = await chat.ask(max_tokens=OUTPUT_TOKEN_LIMIT)
+                answer = await chat.ask(
+                    max_tokens=OUTPUT_TOKEN_LIMIT, user_id=message.author.id
+                )
                 await self.reply(message, answer)
 
             if hasattr(chat, "last_result"):
