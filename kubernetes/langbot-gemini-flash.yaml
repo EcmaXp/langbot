@@ -22,7 +22,7 @@ spec:
       terminationGracePeriodSeconds: 5
       containers:
         - name: langbot
-          image: registry-prod.deer-neon.ts.net/langbot:latest
+          image: registry-t1.deer-neon.ts.net/langbot:latest
           imagePullPolicy: Always
           securityContext:
             runAsNonRoot: true
@@ -51,21 +51,3 @@ spec:
                 name: langbot-openai
             - secretRef:
                 name: langbot-gemini-flash
----
-apiVersion: secrets.hashicorp.com/v1beta1
-kind: VaultDynamicSecret
-metadata:
-  name: langbot-gemini-flash
-  namespace: langbot
-spec:
-  vaultAuthRef: langbot
-  mount: op
-  path: vaults/sigsrv-prod/items/sigsrv-prod-langbot-secrets-gemini-flash
-  refreshAfter: 60s
-  destination:
-    create: true
-    name: langbot-gemini-flash
-    transformation:
-      includes:
-        - LANGBOT_DISCORD_TOKEN
-        - GEMINI_API_KEY

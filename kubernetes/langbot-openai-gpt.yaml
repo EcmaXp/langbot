@@ -22,7 +22,7 @@ spec:
       terminationGracePeriodSeconds: 5
       containers:
         - name: langbot
-          image: registry-prod.deer-neon.ts.net/langbot:latest
+          image: registry-t1.deer-neon.ts.net/langbot:latest
           imagePullPolicy: Always
           securityContext:
             runAsNonRoot: true
@@ -53,20 +53,3 @@ spec:
                 name: langbot-openai
             - secretRef:
                 name: langbot-openai-gpt
----
-apiVersion: secrets.hashicorp.com/v1beta1
-kind: VaultDynamicSecret
-metadata:
-  name: langbot-openai-gpt
-  namespace: langbot
-spec:
-  vaultAuthRef: langbot
-  mount: op
-  path: vaults/sigsrv-prod/items/sigsrv-prod-langbot-secrets-openai-gpt-4
-  refreshAfter: 60s
-  destination:
-    create: true
-    name: langbot-openai-gpt
-    transformation:
-      includes:
-        - LANGBOT_DISCORD_TOKEN

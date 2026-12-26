@@ -22,7 +22,7 @@ spec:
       terminationGracePeriodSeconds: 5
       containers:
         - name: langbot
-          image: registry-prod.deer-neon.ts.net/langbot:latest
+          image: registry-t1.deer-neon.ts.net/langbot:latest
           imagePullPolicy: Always
           securityContext:
             runAsNonRoot: true
@@ -51,21 +51,3 @@ spec:
                 name: langbot-openai
             - secretRef:
                 name: langbot-claude-opus
----
-apiVersion: secrets.hashicorp.com/v1beta1
-kind: VaultDynamicSecret
-metadata:
-  name: langbot-claude-opus
-  namespace: langbot
-spec:
-  vaultAuthRef: langbot
-  mount: op
-  path: vaults/sigsrv-prod/items/sigsrv-prod-langbot-secrets-claude
-  refreshAfter: 60s
-  destination:
-    create: true
-    name: langbot-claude-opus
-    transformation:
-      includes:
-        - LANGBOT_DISCORD_TOKEN
-        - ANTHROPIC_API_KEY
