@@ -406,6 +406,41 @@ wheels = [
 ]
 
 [[package]]
+name = "ecmaxp-langbot"
+version = "0.4.0"
+source = { editable = "." }
+dependencies = [
+    { name = "aiohttp", extra = ["speedups"] },
+    { name = "async-lru" },
+    { name = "hikari" },
+    { name = "pillow" },
+    { name = "pydantic" },
+    { name = "pydantic-ai-slim", extra = ["anthropic", "google", "openai"] },
+    { name = "pydantic-settings" },
+    { name = "uvloop" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "reloader-py" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "aiohttp", extras = ["speedups"], specifier = ">=3.14.5" },
+    { name = "async-lru", specifier = ">=2.0.5" },
+    { name = "hikari", specifier = ">=2.3.5" },
+    { name = "pillow", specifier = ">=11.3.0" },
+    { name = "pydantic", specifier = ">=2.11.7" },
+    { name = "pydantic-ai-slim", extras = ["anthropic", "google", "openai"], specifier = ">=2.84,<3" },
+    { name = "pydantic-settings", specifier = ">=2.10.1" },
+    { name = "uvloop", specifier = ">=0.21.0" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "reloader-py", specifier = ">=0.18.0" }]
+
+[[package]]
 name = "frozenlist"
 version = "1.8.0"
 source = { registry = "https://pypi.org/simple" }
@@ -580,41 +615,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/20/12/42cefb090c85435de3797f43eebf3ec7bdbefcf84854318bcfa66715f99b/jiter-0.21.0-cp315-cp315t-win_amd64.whl", hash = "sha256:f7085eb1828a3779f891fea6099f8f5f5a47b350c948b432e3e98756d058ec27", size = 350350, upload-time = "2026-12-17T20:08:45.627Z" },
     { url = "https://files.pythonhosted.org/packages/8a/07/5a7333a27b52834cca005a78e4f1ca39c8e356d1ad600e0ae48706ccb5a3/jiter-0.21.0-cp315-cp315t-win_arm64.whl", hash = "sha256:af7cadf74af3b03220a889b4101d607e7466260134b3fc8bc34039b570146571", size = 260082, upload-time = "2026-12-17T20:08:47.265Z" },
 ]
-
-[[package]]
-name = "langbot"
-version = "0.4.0"
-source = { editable = "." }
-dependencies = [
-    { name = "aiohttp", extra = ["speedups"] },
-    { name = "async-lru" },
-    { name = "hikari" },
-    { name = "pillow" },
-    { name = "pydantic" },
-    { name = "pydantic-ai-slim", extra = ["anthropic", "google", "openai"] },
-    { name = "pydantic-settings" },
-    { name = "uvloop" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "reloader-py" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "aiohttp", extras = ["speedups"], specifier = ">=3.14.5" },
-    { name = "async-lru", specifier = ">=2.0.5" },
-    { name = "hikari", specifier = ">=2.3.5" },
-    { name = "pillow", specifier = ">=11.3.0" },
-    { name = "pydantic", specifier = ">=2.11.7" },
-    { name = "pydantic-ai-slim", extras = ["anthropic", "google", "openai"], specifier = ">=2.84,<3" },
-    { name = "pydantic-settings", specifier = ">=2.10.1" },
-    { name = "uvloop", specifier = ">=0.21.0" },
-]
-
-[package.metadata.requires-dev]
-dev = [{ name = "reloader-py", specifier = ">=0.18.0" }]
 
 [[package]]
 name = "logfire-api"
