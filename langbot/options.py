@@ -1,5 +1,4 @@
 import enum
-from decimal import Decimal
 
 from pydantic import BaseModel, ByteSize, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -22,7 +21,7 @@ openai_settings = OpenAISettings()
 
 
 @enum.unique
-class ImageQuality(str, enum.Enum):
+class ImageQuality(enum.StrEnum):
     Low = "low"
     High = "high"
     Auto = "auto"
