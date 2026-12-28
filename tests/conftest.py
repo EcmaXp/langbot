@@ -28,8 +28,17 @@ def build(cls, **values):
     return cls(**fields | values)
 
 
-def image_bytes(image_format: str = "PNG", colors: tuple[str, ...] = ("red",)) -> bytes:
-    first, *rest = [Image.new("RGB", (64, 64), color) for color in colors]
+def image_bytes(
+    image_format: str = "PNG",
+    colors: tuple[str, ...] = ("red",),
+    *,
+    size: tuple[int, int] = (64, 64),
+    noise: bool = False,
+) -> bytes:
+    images = [Image.new("RGB", size, color) for color in colors]
+    if noise:
+        images[0] = Image.merge("RGB", [Image.effect_noise(size, 100)] * 3)
+    first, *rest = images
     buffer = BytesIO()
     options = {"save_all": True, "append_images": rest} if rest else {}
     first.save(buffer, format=image_format, **options)
@@ -163,6 +172,7 @@ class FakeBot:
         self.gpt = chatgpt.ChatGPT(discord.app, chatgpt.Settings())
         self.agent = chatgpt._get_agent(self.gpt.model_name)
         self.answer: str | Exception = "ok"
+        self.next_answers: list[str] = []
         self.finish_reason = "stop"
         self.requests: list[list] = []
         self.infos: list = []
@@ -172,9 +182,8 @@ class FakeBot:
         self.infos.append(info)
         if isinstance(self.answer, Exception):
             raise self.answer
-        return ModelResponse(
-            parts=[TextPart(self.answer)], finish_reason=self.finish_reason
-        )
+        answer = self.next_answers.pop(0) if self.next_answers else self.answer
+        return ModelResponse(parts=[TextPart(answer)], finish_reason=self.finish_reason)
 
     @contextlib.contextmanager
     def fakes(self):
