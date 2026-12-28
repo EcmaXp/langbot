@@ -18,9 +18,11 @@ class AttachmentGroup:
         *,
         texts: list[TextAttachment],
         images: list[GPTImageAttachment],
+        skipped: list[str],
     ):
         self.texts = texts
         self.images = images
+        self.skipped = skipped
 
     async def export(self, text_content: str) -> list[str | ImageUrl | BinaryContent]:
         content: list[str | ImageUrl | BinaryContent] = []

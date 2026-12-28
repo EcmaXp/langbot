@@ -76,8 +76,10 @@ async def test_text_gets_an_answer(bot, discord):
 async def test_image_reaches_the_prompt_when_the_manifest_allows_it(bot, env, discord):
     photo = discord.attachment("photo.png", image_bytes())
     models = json.loads(env.get(f"{POLICY_PREFIX}ALLOWED_IMAGE_MODELS", "[]"))
+    allowed = env["LANGBOT_CHAT_MODEL"] in models
 
     await bot.receive(discord.ask("what is this?", attachments=(photo,)))
 
     images = [part for part in bot.prompt if isinstance(part, ImageUrl)]
-    assert len(images) == (env["LANGBOT_CHAT_MODEL"] in models)
+    assert len(images) == allowed
+    assert ("Not read: `photo.png`" in discord.answers[0]) == (not allowed)

@@ -162,6 +162,12 @@ def _split_history(
     return _to_user_prompt(last.get("content")), message_history, instructions
 
 
+def _skipped_note(filenames: list[str]) -> str:
+    if not filenames:
+        return ""
+    return "\n\n-# Not read: " + ", ".join(f"`{name}`" for name in filenames)
+
+
 def get_text_len(text: str) -> int:
     return len(text.encode("utf-8"))
 
@@ -172,10 +178,12 @@ class Chat:
         history: list[dict[str, Any]],
         model: str,
         settings: Settings,
+        skipped_files: list[str] | None = None,
     ):
         self.history = history
         self.model = model
         self.settings = settings
+        self.skipped_files = skipped_files or []
 
     async def ask(
         self,
@@ -237,7 +245,9 @@ class Chat:
         return tokens
 
     def copy(self):
-        return Chat(deepcopy(self.history), self.model, self.settings)
+        return Chat(
+            deepcopy(self.history), self.model, self.settings, [*self.skipped_files]
+        )
 
 
 class ChatGPT:
@@ -327,7 +337,7 @@ class ChatGPT:
                 answer = await chat.ask(
                     max_tokens=OUTPUT_TOKEN_LIMIT, user_id=message.author.id
                 )
-                await self.reply(message, answer)
+                await self.reply(message, answer + _skipped_note(chat.skipped_files))
 
             if hasattr(chat, "last_result"):
                 usage = chat.last_result.usage
@@ -417,6 +427,7 @@ class ChatGPT:
         bot_mention = self.bot.get_me().mention
 
         messages: list[dict] = []
+        skipped_files: list[str] = []
         fetched = await self.fetch_all_messages(message, MESSAGE_FETCH_LIMIT)
         for msg_index, message in enumerate(fetched):
             role = "assistant" if message.author.id == self.bot_id else "user"
@@ -449,6 +460,11 @@ class ChatGPT:
 
             if role not in ["system", "user", "assistant"]:
                 continue
+
+            if role == "assistant":
+                skipped_files.clear()
+            elif group:
+                skipped_files += group.skipped
 
             content = await group.export(text) if group else None
             if content:
@@ -498,7 +514,7 @@ class ChatGPT:
             else:
                 messages.append(msg)
 
-        return Chat(messages, self.model_name, self.settings)
+        return Chat(messages, self.model_name, self.settings, skipped_files)
 
     async def fetch_all_messages(
         self,
@@ -557,5 +573,11 @@ class ChatGPT:
 
         texts = list(map(TextAttachment, text_attachments))
         images = list(map(GPTImageAttachment, image_attachments))
+        skipped = [
+            attachment.filename
+            for attachment in message.attachments
+            if attachment not in text_attachments
+            and attachment not in image_attachments
+        ]
 
-        return AttachmentGroup(texts=texts, images=images)
+        return AttachmentGroup(texts=texts, images=images, skipped=skipped)

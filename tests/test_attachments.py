@@ -64,3 +64,33 @@ async def test_image_from_the_replied_message_reaches_the_history(image_bot, dis
 
     _, image = image_bot.requests[-1][0].parts[0].content
     assert image.url == photo.url
+
+
+async def test_skipped_files_are_named_below_the_answer(image_bot, discord):
+    files = (
+        discord.attachment("photo.heic", b"heic"),
+        discord.attachment("report.pdf", b"pdf"),
+    )
+
+    await image_bot.receive(discord.ask("what is this?", attachments=files))
+
+    assert image_bot.prompt == ["what is this?"]
+    assert discord.answers == ["ok\n\n-# Not read: `photo.heic`, `report.pdf`"]
+
+
+async def test_image_is_named_when_images_are_off(bot, discord):
+    photo = discord.attachment("photo.png", image_bytes())
+    post = discord.message("look", attachments=(photo,))
+
+    await bot.receive(discord.ask("what is this?", reply_to=post))
+
+    assert discord.answers == ["ok\n\n-# Not read: `photo.png`"]
+
+
+async def test_skipped_file_is_named_once_per_conversation(bot, discord):
+    photo = discord.attachment("photo.png", image_bytes())
+    await bot.receive(discord.ask("what is this?", attachments=(photo,)))
+
+    await bot.receive(discord.ask("and now?", reply_to=discord.sent[-1]))
+
+    assert discord.answers[-1] == "ok"
