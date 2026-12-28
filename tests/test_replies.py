@@ -1,5 +1,8 @@
+from unittest.mock import AsyncMock, Mock
+
 import hikari
 import pytest
+from hikari.impl.rest import RESTClientImpl
 
 
 async def test_answer_replies_to_the_question(bot, discord):
@@ -93,3 +96,45 @@ async def test_edit_replaces_the_answer(bot, discord):
     assert discord.deleted == [discord.sent[0].id]
     assert discord.answers == ["ok", "new"]
     assert bot.prompt == ["two"]
+
+
+def http_error(cls: type[hikari.HTTPResponseError], code: int) -> Exception:
+    return cls(url="", headers={}, raw_body=b"", message="", code=code)
+
+
+@pytest.fixture
+def delete_message(discord) -> AsyncMock:
+    """Put the real hikari method between the bot and one failing request."""
+    client = Mock(delete_message=AsyncMock())
+
+    async def delete_messages(channel, message):
+        await RESTClientImpl.delete_messages(client, channel, message)
+
+    discord.app.rest.delete_messages.side_effect = delete_messages
+    return client.delete_message
+
+
+DELETE_FAILURES = {
+    "gone": http_error(hikari.NotFoundError, 10008),
+    "forbidden": http_error(hikari.ForbiddenError, 50001),
+    "network": OSError("connection lost"),
+}
+
+
+@pytest.mark.parametrize(
+    "failure", DELETE_FAILURES.values(), ids=DELETE_FAILURES.keys()
+)
+async def test_clean_up_goes_on_after_a_failed_delete(
+    bot, discord, delete_message, failure
+):
+    question = discord.ask("tell me a lot")
+    bot.answer = "word " * 1000
+    await bot.receive(question)
+    parts = {message.id for message in discord.sent}
+    delete_message.side_effect = [failure, None, None]
+    bot.answer = "new"
+
+    await bot.receive_edit(question, f"{discord.bot_user.mention} two")
+
+    assert set(discord.deleted) == parts
+    assert discord.answers[-1] == "new"

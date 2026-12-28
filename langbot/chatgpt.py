@@ -306,7 +306,10 @@ class ChatGPT:
         self, channel: hikari.TextableChannel, message_id: hikari.Snowflake
     ) -> None:
         for reply_id in self.cached_reply_ids.pop(message_id, None) or ():
-            await channel.delete_messages(reply_id)
+            try:
+                await channel.delete_messages(reply_id)
+            except hikari.HikariError:
+                logging.exception(f"Failed to delete reply {reply_id}")
 
     async def chatgpt(self, message: hikari.Message):
         channel = await self.fetch_channel(message.channel_id)
