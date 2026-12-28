@@ -83,3 +83,8 @@ async def test_image_reaches_the_prompt_when_the_manifest_allows_it(bot, env, di
     images = [part for part in bot.prompt if isinstance(part, ImageUrl)]
     assert len(images) == allowed
     assert ("Not read: `photo.png`" in discord.answers[0]) == (not allowed)
+
+
+def test_image_model_list_names_the_model_of_the_bot(env):
+    models = env.get(f"{POLICY_PREFIX}ALLOWED_IMAGE_MODELS")
+    assert models is None or json.loads(models) == [env["LANGBOT_CHAT_MODEL"]]
