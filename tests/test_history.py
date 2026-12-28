@@ -48,3 +48,14 @@ async def test_long_history_is_refused(load_bot, discord):
 def test_history_must_end_with_a_user_turn(bot, history):
     with pytest.raises(ValueError, match="history must"):
         bot.module._split_history(history)
+
+
+async def test_reply_to_an_answer_continues_the_conversation(bot, discord):
+    await bot.receive(discord.ask("first"))
+
+    await bot.receive(discord.ask("second", reply_to=discord.sent[-1]))
+
+    question, answer, last = bot.requests[-1]
+    assert question.parts[0].content == "first"
+    assert answer.parts[0].content == "ok"
+    assert last.parts[-1].content == "second"

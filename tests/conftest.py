@@ -70,9 +70,13 @@ class FakeDiscord:
     async def _fetch_message(self, channel, message_id):
         return self.messages[message_id]
 
-    async def _create_message(self, channel, content=hikari.UNDEFINED, **options):
+    async def _create_message(
+        self, channel, content=hikari.UNDEFINED, *, reply=None, **options
+    ):
         message = self.message(
-            None if content is hikari.UNDEFINED else content, author=self.bot_user
+            None if content is hikari.UNDEFINED else content,
+            author=self.bot_user,
+            reply_to=reply,
         )
         self.sent.append(message)
         return message
