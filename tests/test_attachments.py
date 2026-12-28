@@ -127,3 +127,15 @@ async def test_skipped_file_is_named_next_to_an_answer_file(bot, discord):
     await bot.receive(discord.ask("write a book", attachments=(photo,)))
 
     assert discord.answers == ["-# Not read: `photo.png`"]
+
+
+async def test_file_of_a_system_message_is_named_once(bot, discord):
+    rules = discord.attachment("rules.pdf", b"pdf")
+    await bot.receive(discord.ask("[SYSTEM] Use this style", attachments=(rules,)))
+
+    await bot.receive(discord.ask("hello", reply_to=discord.sent[-1]))
+
+    assert discord.answers == [
+        "[SYSTEM] System message is set.\n\n-# Not read: `rules.pdf`",
+        "ok",
+    ]

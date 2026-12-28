@@ -439,6 +439,9 @@ class ChatGPT:
             text = cast(str, message.content or "")
             text = text.removeprefix(bot_mention).strip()
 
+            if role == "assistant":
+                skipped_files.clear()
+
             if text.lower().startswith("[system]"):
                 if role == "user":
                     role = "system"
@@ -466,9 +469,7 @@ class ChatGPT:
             if role not in ["system", "user", "assistant"]:
                 continue
 
-            if role == "assistant":
-                skipped_files.clear()
-            elif group:
+            if group and role != "assistant":
                 skipped_files += group.skipped
                 if role == "system":
                     skipped_files += [img.attachment.filename for img in group.images]
