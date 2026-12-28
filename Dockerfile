@@ -13,7 +13,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 COPY langbot ./langbot
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --no-editable
+    uv sync --locked --no-editable --reinstall-package ecmaxp-langbot
 
 FROM python:3.15-slim
 ENV PYTHONOPTIMIZE=2
