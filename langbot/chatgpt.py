@@ -323,13 +323,15 @@ class ChatGPT:
 
     async def chatgpt(self, message: hikari.Message):
         channel = await self.fetch_channel(message.channel_id)
+        note = ""
 
         try:
             chat = await self.build_chat(message)
+            note = _skipped_note(chat.skipped_files)
 
             # Check if last message is system message
             if chat.history and chat.history[-1].get("role") == "system":
-                await self.reply(message, "[SYSTEM] System message is set.")
+                await self.reply(message, "[SYSTEM] System message is set.", note)
                 return
 
             async with channel.trigger_typing():
@@ -337,7 +339,7 @@ class ChatGPT:
                 answer = await chat.ask(
                     max_tokens=OUTPUT_TOKEN_LIMIT, user_id=message.author.id
                 )
-                await self.reply(message, answer + _skipped_note(chat.skipped_files))
+                await self.reply(message, answer, note)
 
             if hasattr(chat, "last_result"):
                 usage = chat.last_result.usage
@@ -347,13 +349,13 @@ class ChatGPT:
             logging.exception("Error in chatgpt")
             await self._send_error_message(
                 message,
-                f"{e:discord}",
+                f"{e:discord}{note}",
             )
         except Exception as e:
             logging.exception("Error in chatgpt")
             await self._send_error_message(
                 message,
-                f":warning: **{type(e).__name__}** - {e}",
+                f":warning: **{type(e).__name__}** - {e}{note}",
             )
 
         await self.update_presence()
@@ -385,10 +387,12 @@ class ChatGPT:
             )
         )
 
-    async def reply(self, message: hikari.Message, answer: str) -> hikari.Message:
-        chunks = split_message(answer) or ["-"]
+    async def reply(
+        self, message: hikari.Message, answer: str, note: str = ""
+    ) -> hikari.Message:
+        chunks = split_message(answer + note) or ["-"]
         if len(chunks) > MAX_REPLY_CHUNKS:
-            reply = await self._reply_with_file(message, answer)
+            reply = await self._reply_with_file(message, answer, note.strip())
             self._track_reply(message, reply)
             return reply
 
@@ -409,12 +413,13 @@ class ChatGPT:
         self.cached_messages[message.channel_id][reply.id] = reply
 
     async def _reply_with_file(
-        self, message: hikari.Message, answer: str
+        self, message: hikari.Message, answer: str, note: str
     ) -> hikari.Message:
         path = Path(tempfile.mktemp(suffix=".log"))
         try:
             path.write_text(answer, encoding="utf-8")
             return await message.respond(
+                note or hikari.UNDEFINED,
                 attachment=hikari.File(path, filename="message.md"),
                 reply=True,
                 mentions_reply=True,
@@ -465,6 +470,8 @@ class ChatGPT:
                 skipped_files.clear()
             elif group:
                 skipped_files += group.skipped
+                if role == "system":
+                    skipped_files += [img.attachment.filename for img in group.images]
 
             content = await group.export(text) if group else None
             if content:

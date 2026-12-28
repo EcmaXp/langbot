@@ -94,3 +94,36 @@ async def test_skipped_file_is_named_once_per_conversation(bot, discord):
     await bot.receive(discord.ask("and now?", reply_to=discord.sent[-1]))
 
     assert discord.answers[-1] == "ok"
+
+
+async def test_skipped_file_is_named_when_the_model_fails(bot, discord):
+    bot.answer = RuntimeError("overloaded")
+    photo = discord.attachment("photo.png", image_bytes())
+
+    await bot.receive(discord.ask("what is this?", attachments=(photo,)))
+
+    assert discord.answers == [
+        ":warning: **RuntimeError** - overloaded\n\n-# Not read: `photo.png`"
+    ]
+
+
+async def test_files_of_a_system_message_are_named(image_bot, discord):
+    files = (
+        discord.attachment("style.png", image_bytes()),
+        discord.attachment("rules.pdf", b"pdf"),
+    )
+
+    await image_bot.receive(discord.ask("[SYSTEM] Use this style", attachments=files))
+
+    assert discord.answers == [
+        "[SYSTEM] System message is set.\n\n-# Not read: `rules.pdf`, `style.png`"
+    ]
+
+
+async def test_skipped_file_is_named_next_to_an_answer_file(bot, discord):
+    bot.answer = "word " * 5000
+    photo = discord.attachment("photo.png", image_bytes())
+
+    await bot.receive(discord.ask("write a book", attachments=(photo,)))
+
+    assert discord.answers == ["-# Not read: `photo.png`"]
