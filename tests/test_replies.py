@@ -138,3 +138,13 @@ async def test_clean_up_goes_on_after_a_failed_delete(
 
     assert set(discord.deleted) == parts
     assert discord.answers[-1] == "new"
+
+
+async def test_edit_without_a_mention_only_removes_the_answer(bot, discord):
+    question = discord.ask("one")
+    await bot.receive(question)
+
+    await bot.receive_edit(question, "never mind", mentions_bot=False)
+
+    assert discord.deleted == [discord.sent[0].id]
+    assert len(bot.requests) == 1

@@ -277,7 +277,7 @@ class ChatGPT:
         if not event.is_human:
             return
 
-        if self.bot_id not in event.message.user_mentions_ids:
+        if self.bot_id not in (event.message.user_mentions_ids or ()):
             return
 
         channel = await self.fetch_channel(event.channel_id)
