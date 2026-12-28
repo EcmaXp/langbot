@@ -37,11 +37,11 @@ Langbot is a Discord bot that provides AI-powered chat functionality using multi
 
 - `on_message_create()`: Message entry point
 - `fetch_referenced_messages()`: Reply context retrieval
-- `process_attachments()`: File/image handling
+- `fetch_attachments()`: Sorts files into texts, images, and skipped ones, which the answer names
 
 ### Attachment Processing (`attachment.py`)
 
-- Images: Converted to base64 for vision models
+- Images: Only for the models in `ALLOWED_IMAGE_MODELS`. Sent as a Discord link, or as bytes when `DISCORD_URL_ALLOWED` is false
 - Text files: Extracted with encoding detection
 - Enforces size/type limits from policy configuration
 
@@ -51,7 +51,7 @@ Langbot is a Discord bot that provides AI-powered chat functionality using multi
 - `Agent.run(user_prompt, message_history, instructions, model_settings)` is the only call site
 - Internal `Chat.history` keeps OpenAI-style dicts; converted to `ModelMessage` objects at the call boundary by `_split_history`
 - Multimodal content uses `ImageUrl` / `BinaryContent` from `pydantic_ai`
-- Token usage read from `result.usage()` (`input_tokens` / `output_tokens`)
+- Token usage read from `result.usage` (`input_tokens` / `output_tokens`)
 - Truncation detected via `result.all_messages()[-1].finish_reason == "length"`
 
 ## Configuration
@@ -66,9 +66,12 @@ All configuration uses `LANGBOT_` prefix with `__` for nested settings.
 - `LANGBOT_CHAT_MODEL`: Pydantic AI provider:model identifier (e.g., `openai-responses:gpt-6.3-astra`, `anthropic:claude-opus-5-6`, `google:gemini-helium`)
 - API keys based on chosen provider (ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY)
 
-**Policy Defaults:**
+**Policy Defaults** (`kubernetes/langbot-policy.yaml` overrides some for all bots):
 
-- `LANGBOT_POLICY__TOKEN_LIMIT`: 8192
+- `LANGBOT_POLICY__ALLOWED_IMAGE_MODELS`: `["gpt-4o", "gpt-4o-2024-05-13"]`, compared with the whole `LANGBOT_CHAT_MODEL`
+- `LANGBOT_POLICY__DISCORD_URL_ALLOWED`: true
+- `LANGBOT_POLICY__INPUT_TOKEN_LIMIT`: 65536
+- `LANGBOT_POLICY__OUTPUT_TOKEN_LIMIT`: 32768
 - `LANGBOT_POLICY__MESSAGE_FETCH_LIMIT`: 64
 - `LANGBOT_POLICY__MAX_ATTACHMENT_COUNT`: 3
 - `LANGBOT_POLICY__MAX_TEXT_FILE_SIZE`: 3072 (3KB)
@@ -94,13 +97,23 @@ All configuration uses `LANGBOT_` prefix with `__` for nested settings.
 
 ### Testing Requirements
 
-Before committing changes:
+Before committing changes, run `uv run pytest`, `uv run ruff check`, and `uv run ruff format --check`. The tests need no key and no network: `tests/conftest.py` fakes Discord and the model, and `tests/test_manifests.py` runs each bot with the variables of its manifest.
 
-- Run linting and formatting checks
-- Verify bot responds to messages
-- Test attachment handling (images and text)
-- Validate different model providers work
-- Monitor memory usage for leaks
+## Update the bots
+
+The bots are `langbot-claude-opus`, `langbot-gemini-flash`, and `langbot-openai-gpt`. `IMAGE` stands for `registry-t1.deer-neon.ts.net/langbot`, and `kubectl` for `kubectl --context sigsrv-t1 -n langbot`.
+
+1. Packages: run `uv lock --upgrade && uv sync`. If a new model needs a newer Pydantic AI, raise its minimum version in `pyproject.toml`
+2. Models: in `kubernetes/<bot>.yaml`, replace the name in the three `model` labels and in `LANGBOT_CHAT_MODEL`, and in `LANGBOT_POLICY__ALLOWED_IMAGE_MODELS` if the bot has it. A stale name there turns images off
+3. Run the checks from "Testing Requirements"
+4. Write down the digest of the running image for a rollback: `docker buildx imagetools inspect IMAGE:latest`
+5. Build: `docker buildx build --pull --platform linux/amd64 -t IMAGE:latest --load .`. Then `docker run --rm --platform linux/amd64 IMAGE:latest` must stop at the missing `discord_token` and `chat_model`, not earlier
+6. Push after a good build only: `docker push IMAGE:latest`. Do not use `kubernetes/restart-langbot.sh`: it restarts all bots even when the build failed
+7. If a manifest changed, plan and apply the OpenTofu stack in the parent folder. A new model name also changes `spec.selector`, which Kubernetes cannot change in place, and the plan does not say so. Add `-replace='kubectl_manifest.this["/apis/apps/v1/namespaces/langbot/deployments/<bot>"]'` for each such bot
+8. Restart one bot at a time: `kubectl rollout restart deployment/<bot>`, then `kubectl rollout status deployment/<bot>`. An apply does not restart a bot for a new `latest` or a changed ConfigMap
+9. Check each bot: `kubectl exec deployment/<bot> -- /app/.venv/bin/python -m langbot.smoke`. This makes one paid call, or two when the bot takes images. It prints JSON, and exits with 1 on a failure. It asks about an image only when the bot takes images, sends it as bytes, and does not test Discord. So send one image to such a bot too
+
+To roll back the image, run `docker buildx imagetools create -t IMAGE:latest IMAGE@sha256:<old digest>` and restart. To roll back a model, revert the manifest and repeat step 7.
 
 ## Commit Guidelines
 
